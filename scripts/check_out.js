@@ -213,7 +213,7 @@ function getItem(params, fullUrl) {
 }
 
 function getItemOpenLoans(params, fullUrl, item) {
-  let query = '?limit=1&query=' + encodeURIComponent(`status.name=="Open" and itemId=="${item.id}"`);
+  let query = '?query=' + encodeURIComponent(`status.name=="Open" and itemId=="${item.id}"`) + '&limit=1';
   let res = http.get(fullUrl + query, params);
   if (! isValidJSON(res)) {
     return 'Invalid JSON';

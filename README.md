@@ -21,7 +21,7 @@
             /scripts/<script_name>.js
         ```
 
-- Grafana `k6` can push test run metrics in the `OpenTelemetry` (OTEL) metrics format to an `OTEL` metrics collector.
+- !!! DRAFT NOT READY TO USE !!! Grafana `k6` can push test run metrics in the `OpenTelemetry` (OTEL) metrics format to an `OTEL` metrics collector.
     - Add your okapi token here `<x-okapi-token>` to be used for requests authentication.
     - Add your okapi url here `<x-okapi-url>` to be used for url.
         ```bash
