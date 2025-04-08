@@ -8,7 +8,7 @@ export const options = {
 
 const url = 'https://okapi.medadstg.com';
 const checkInPath = '/circulation/check-in-by-barcode';
-const token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZXZfYWRtaW4iLCJ0eXBlIjoibGVnYWN5LWFjY2VzcyIsInVzZXJfaWQiOiI4OTNjZjg5NC04ODkzLTQ3YzgtYmU3Yi1hMTgwMGUxNmIzNmUiLCJpYXQiOjE3NDE3ODM4NDIsInRlbmFudCI6Im1lZGFkIn0.iGDDSO6zdFonxL1si3iCHy4Jq4kNC9TA_ziJEqGwkkc';
+const token = __ENV.X_OKAPI_TOKEN;
 const tenant = 'medad';
 const barcode = '16204894564';
 
@@ -19,8 +19,8 @@ const params = {
     'X-Okapi-Token': token,
   },
 };
-export default function() {
 
+export default function() {
   checkIn(params, url + checkInPath);
 }
 

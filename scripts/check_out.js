@@ -117,7 +117,7 @@ const checkInPath = '/circulation/check-in-by-barcode';
 const checkOutPath = '/circulation/check-out-by-barcode';
 const listItemsByBarcodePath = '/item-storage/items?limit=1&query=' + encodeURIComponent(`barcode=="${barcode}"`);
 const listLoansPath = '/loan-storage/loans';
-const token = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZXZfYWRtaW4iLCJ0eXBlIjoibGVnYWN5LWFjY2VzcyIsInVzZXJfaWQiOiI4OTNjZjg5NC04ODkzLTQ3YzgtYmU3Yi1hMTgwMGUxNmIzNmUiLCJpYXQiOjE3NDE3ODM4NDIsInRlbmFudCI6Im1lZGFkIn0.iGDDSO6zdFonxL1si3iCHy4Jq4kNC9TA_ziJEqGwkkc';
+const token = __ENV.X_OKAPI_TOKEN;
 const tenant = 'medad';
 const params = {
   headers: {
