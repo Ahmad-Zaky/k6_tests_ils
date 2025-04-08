@@ -22,6 +22,9 @@
 - Grafana `k6` can push test run metrics in the `OpenTelemetry` (OTEL) metrics format to an `OTEL` metrics collector.
     - Add your okapi token here `<x-okapi-token>` to be used for requests authentication
         ```bash
+        export K6_OTEL_GRPC_EXPORTER_INSECURE=true 
+        export K6_OTEL_METRIC_PREFIX=k6_ 
+
         docker run -it --rm \
             -v ./scripts:/scripts \
             -v ./jsonoutput:/jsonoutput \

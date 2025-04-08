@@ -112,12 +112,12 @@ const barcodeList = [
 ];
 
 let barcode = getRandomBarcode();
-const url = 'https://okapi.medadstg.com';
+const url = __ENV.X_OKAPI_URL;
+const token = __ENV.X_OKAPI_TOKEN;
 const checkInPath = '/circulation/check-in-by-barcode';
 const checkOutPath = '/circulation/check-out-by-barcode';
 const listItemsByBarcodePath = '/item-storage/items?limit=1&query=' + encodeURIComponent(`barcode=="${barcode}"`);
 const listLoansPath = '/loan-storage/loans';
-const token = __ENV.X_OKAPI_TOKEN;
 const tenant = 'medad';
 const params = {
   headers: {

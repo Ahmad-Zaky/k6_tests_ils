@@ -6,9 +6,9 @@ export const options = {
   duration: '30s',
 };
 
-const url = 'https://okapi.medadstg.com';
-const checkInPath = '/circulation/check-in-by-barcode';
+const url = __ENV.X_OKAPI_URL;
 const token = __ENV.X_OKAPI_TOKEN;
+const checkInPath = '/circulation/check-in-by-barcode';
 const tenant = 'medad';
 const barcode = '16204894564';
 
