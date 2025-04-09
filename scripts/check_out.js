@@ -1,40 +1,24 @@
 import http from 'k6/http';
 import { check } from 'k6';
-import { SharedArray } from 'k6/data';
+import { 
+  url,
+  params,
+  login,
+  logout,
+  barcodeList,
+  checkInPayload,
+  checkOutPayload,
+  getRandomBarcode,
+  isValidJSON
+} from './helpers.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 
-const url = __ENV.X_OKAPI_URL;
-const username = __ENV.USERNAME;
-const password = __ENV.PASSWORD;
-const tenant = __ENV.X_OKAPI_TENANT;
-
-const barcodeList = new SharedArray('barcode list', function () {
-  return JSON.parse(open('../resources/barcodeList.json'));
-});
 let barcode = getRandomBarcode();
-
-const checkInPayload = new SharedArray('check in payload', function () {
-  return [JSON.parse(open('../resources/checkInPayload.json'))];
-})[0];
-
-const checkOutPayload = new SharedArray('check out payload', function () {
-  return [JSON.parse(open('../resources/checkOutPayload.json'))];
-})[0];
-
-const loginPath = '/bl-users/login-with-expiry?expandPermissions=false';
-const logoutPath = '/authn/logout';
 const checkInPath = '/circulation/check-in-by-barcode';
 const checkOutPath = '/circulation/check-out-by-barcode';
 const listItemsByBarcodePath = '/item-storage/items?limit=1&query=' + encodeURIComponent(`barcode=="${barcode}"`);
 const listLoansPath = '/loan-storage/loans';
-
-let params = {
-  headers: {
-    'Content-Type': 'application/json',
-    'X-Okapi-Tenant': tenant,
-  },
-};
 
 export function setup(data) {
   console.log('Setup function called');
@@ -142,45 +126,6 @@ function getItemOpenLoans(params, fullUrl, item) {
   return res.json().loans;
 }
 
-function login() {
-  const loginParams = {
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Okapi-Tenant': tenant,
-    },
-  };
-
-  let res = http.post(url + loginPath, JSON.stringify({
-    username: username,
-    password: password
-  }), loginParams);
-
-  check(res, { "Login status is 201": (res) => res.status === 201 });
-  if (res.status !== 201) {
-    console.log(`Login status: ${res.status}`);
-    try { console.log(`Login response json: ${JSON.stringify(res.json())}`); }
-    catch { console.log(`Login response body: ${res.body}`); }
-
-    return;
-  }
-
-  return parseCookie(res.headers['Set-Cookie']).folioAccessToken;;
-}
-
-function logout() {
-
-  let res = http.request('POST', url + logoutPath, null, params);
-
-  check(res, { "Logout status is 204": (res) => res.status === 204 });
-  if (res.status !== 204) {
-    console.log(`Logout status: ${res.status}`);
-    try { console.log(`Logout response json: ${JSON.stringify(res.json())}`); }
-    catch { console.log(`Logout response body: ${res.body}`); }
-
-    return;
-  }
-}
-
 function shouldCheckIn() {
   let item = getItem(params, url + listItemsByBarcodePath);
   let status = getItemStatus(item);
@@ -203,40 +148,3 @@ function isItemAvailableOrInTransit(status) {
 function isItemCheckedOut(status) {
   return status === "Checked out";
 }
-
-function getRandomBarcode() {
-  return barcodeList[Math.floor(Math.random() * barcodeList.length)];
-}
-
-function isValidJSON(res) {
-  try {
-    JSON.stringify(res.json());
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const parseCookie = str =>
-  str
-    .split(',')
-    .map(v => v.split(';')
-      .map(v => v.split('='))
-      .reduce((acc, v) => {
-        if (v.length < 2) {
-          acc[v[0].trim()] = true;
-
-          return acc;
-        }
-
-        acc[decodeURIComponent(v[0].trim())] = decodeURIComponent(v[1].trim());
-        return acc;
-      }, {})
-    )
-    .reduce((acc, v) => {
-      for (const [key, value] of Object.entries(v)) {
-        acc[key] = value;
-      }
-
-      return acc;
-    }, {});
