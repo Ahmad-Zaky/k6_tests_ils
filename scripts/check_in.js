@@ -2,10 +2,7 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { SharedArray } from 'k6/data';
 
-export const options = {
-  vus: 100,
-  duration: '30s',
-};
+export const options = JSON.parse(open('../configs/config.json'));
 
 const url = __ENV.X_OKAPI_URL;
 const token = __ENV.X_OKAPI_TOKEN;

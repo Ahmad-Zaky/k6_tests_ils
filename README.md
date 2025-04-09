@@ -12,29 +12,37 @@
     - Add your okapi url here `<x-okapi-url>` to specify the okapi endpoint.
         ```bash
         docker run -it --rm \
+            -v ./configs:/configs \
             -v ./scripts:/scripts \
             -v ./jsonoutput:/jsonoutput \
+            -v ./resources:/resources \
             grafana/k6 run \
+            -c /configs/config.json
             -e X_OKAPI_TOKEN=<x-okapi-token>
             -e X_OKAPI_URL=<x-okapi-url>
-            --out json=/jsonoutput/result.json \
+            -o json=/jsonoutput/result.json \
             /scripts/<script_name>.js
         ```
 
-- !!! DRAFT NOT READY TO USE !!! Grafana `k6` can push test run metrics in the `OpenTelemetry` (OTEL) metrics format to an `OTEL` metrics collector.
+- Grafana `k6` can push test run metrics in the `OpenTelemetry` (OTEL) metrics format to an `OTEL` metrics collector.
     - Add your okapi token here `<x-okapi-token>` to be used for requests authentication.
     - Add your okapi url here `<x-okapi-url>` to be used for url.
         ```bash
-        export K6_OTEL_GRPC_EXPORTER_INSECURE=true 
-        export K6_OTEL_METRIC_PREFIX=k6_ 
-
-        docker run -it --rm \
+         docker run -it --rm \
+            --add-host=host.docker.internal:host-gateway \
+            -v ./configs:/configs \
             -v ./scripts:/scripts \
             -v ./jsonoutput:/jsonoutput \
+            -v ./resources:/resources \
             grafana/k6 run \
-            -e X_OKAPI_TOKEN=<x-okapi-token>
+            -c /configs/config.json \
+            -e K6_OTEL_SERVICE_NAME=k6 \
+            -e K6_OTEL_METRIC_PREFIX=k6_ \
+            -e K6_OTEL_GRPC_EXPORTER_INSECURE=true \
+            -e K6_OTEL_GRPC_EXPORTER_ENDPOINT=http://host.docker.internal:4317 \
+            -e X_OKAPI_TOKEN=<x-okapi-token> \
             -e X_OKAPI_URL=<x-okapi-url>
-            --tag test-id=123 \
+            --tag k6-test-id=medad123 \
             -o json=/jsonoutput/result.json \
             -o experimental-opentelemetry \
             /scripts/check_in.js

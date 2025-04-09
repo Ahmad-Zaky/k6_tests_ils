@@ -2,11 +2,7 @@ import http from 'k6/http';
 import { check } from 'k6';
 import { SharedArray } from 'k6/data';
 
-export const options = {
-  vus: 10,
-  duration: '60s',
-};
-
+export const options = JSON.parse(open('../configs/config.json'));
 
 const barcodeList = new SharedArray('barcode list', function () {
   return JSON.parse(open('../resources/barcodeList.json'));
