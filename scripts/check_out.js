@@ -1,117 +1,26 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { SharedArray } from 'k6/data';
 
 export const options = {
   vus: 10,
   duration: '60s',
 };
 
-const barcodeList = [
-  '16204894564',
-  '1234',
-  // '07200557961',
-  // '00009786779',
-  // '11202691196',
-  // '07200470334dup48',
-  // '12203295872',
-  // '00009787768',
-  // '18205210766',
-  // '00009787824',
-  // '18205218645',
-  // '00009389020',
-  // '16204822761',
-  // '16204897095',
-  // '09202271489',
-  // '09201936151',
-  // '00009390351',
-  // '14204087009',
-  // '14203960873',
-  // '00009389660',
-  // '00009389009',
-  // '07200620052',
-  // '15204506695',
-  // '00009873649',
-  // '00009805898',
-  // '07200483610',
-  // '00009761337',
-  // '1589634',
-  // '18205191630',
-  // '18205203354',
-  // '00009787675',
-  // '09202241099',
-  // '15204575388',
-  // '52525566253',
-  // '00009787404',
-  // '00009787180',
-  // '00009750816',
-  // '52525566259',
-  // '18205220643',
-  // '00009787289',
-  // '18205199968',
-  // '18205210354',
-  // '0123458',
-  // '00009787544',
-  // '18205187988',
-  // '18205195072',
-  // '1322637836570',
-  // '14204204646',
-  // '18205193470',
-  // '00009787353',
-  // '16204817254',
-  // '00009875766',
-  // '13203825052',
-  // '07200494700',
-  // '18205210683',
-  // '00009786718',
-  // '00009787877',
-  // '00009814190',
-  // '14204259874',
-  // '16204806562',
-  // '16204846822',
-  // '08201421112',
-  // '00009875751',
-  // '16204908475',
-  // '08201188005',
-  // '00009806263',
-  // '18205204192',
-  // '00009787682',
-  // '16204852921',
-  // '00009761329',
-  // '18205193522',
-  // '1820520001743',
-  // '18205210364',
-  // '00009787359',
-  // '00009787609',
-  // '18205210998',
-  // '18205207702',
-  // '18205194453',
-  // '16204806630',
-  // '18205197430',
-  // '18205218641',
-  // '18205200390',
-  // '15204414917',
-  // '00009787511',
-  // '00009787732',
-  // '00009810944',
-  // '875874860',
-  // '12123465499',
-  // '18205212824',
-  // '18205192723',
-  // '18205217937',
-  // '18205201131',
-  // '18205208564',
-  // '18205206752',
-  // '18205204710',
-  // '18205211022',
-  // '00009787927',
-  // '18205194880',
-  // '18205212014',
-  // '18205218887',
-  // '15204506712',
-  // '18205214444',
-];
 
+const barcodeList = new SharedArray('barcode list', function () {
+  return JSON.parse(open('../resources/barcodeList.json'));
+});
 let barcode = getRandomBarcode();
+
+const checkInPayload = new SharedArray('check in payload', function () {
+  return [JSON.parse(open('../resources/checkInPayload.json'))];
+})[0];
+
+const checkOutPayload = new SharedArray('check out payload', function () {
+  return [JSON.parse(open('../resources/checkOutPayload.json'))];
+})[0];
+
 const url = __ENV.X_OKAPI_URL;
 const token = __ENV.X_OKAPI_TOKEN;
 const checkInPath = '/circulation/check-in-by-barcode';
@@ -157,22 +66,16 @@ function checkOut(params, fullUrl) {
 
   // Check item status again direct before checking out
   if (couldCheckOut()) {
-    const payload = JSON.stringify({
-      id: "5a701864-29a3-45dc-8492-1203ff1153e9",
-      itemBarcode: barcode,
-      userBarcode: "123456789",
-      servicePointId: "c4c90014-c8c9-4ade-8f24-b5e313319f4b",
-      loanDate: "2024-08-19T14:49:18.561Z",
-    });
-
-    let res = http.post(fullUrl, payload, params);
+    let payload = { ...checkOutPayload };
+    payload.itemBarcode = barcode;
+    let res = http.post(fullUrl, JSON.stringify(payload), params);
     
     check(res, { "Check Out - status is 201 or 200": (res) => res.status === 201 || res.status === 200 });
 
     if (res.status !== 201 && res.status !== 200) {
-      console.log(`Checkout status: ${res.status}`);
-      try { console.log(`Checkout response json: ${JSON.stringify(res.json())}`); }
-      catch { console.log(`Checkout response body: ${res.body}`); }
+      console.log(`Check out status: ${res.status}`);
+      try { console.log(`Check out response json: ${JSON.stringify(res.json())}`); }
+      catch { console.log(`Check out response body: ${res.body}`); }
     }
   }
 
@@ -180,17 +83,17 @@ function checkOut(params, fullUrl) {
 }
 
 function checkIn(params, fullUrl) {
-  const payload = JSON.stringify({
-    id: "f68f74c7-f8c6-4f00-bb70-d494b1bdbdb3",
-    itemBarcode: barcode,
-    servicePointId: "c4c90014-c8c9-4ade-8f24-b5e313319f4b",
-    sessionId: "52e6959a-e979-4d19-abaf-6fd4cb9dbac3", 
-    checkInDate: "2024-07-28T11:43:34.824Z",
-  });
-
-  let res = http.post(fullUrl, payload, params);
+  let payload = { ...checkInPayload };
+  payload.itemBarcode = barcode;
+  let res = http.post(fullUrl, JSON.stringify(payload), params);
 
   check(res, { "Check In - status is 200": (res) => res.status === 200 });
+
+  if (res.status !== 201 && res.status !== 200) {
+    console.log(`Check in status: ${res.status}`);
+    try { console.log(`Check in response json: ${JSON.stringify(res.json())}`); }
+    catch { console.log(`Check in response body: ${res.body}`); }
+  }
 }
 
 function getItemStatus(item) {

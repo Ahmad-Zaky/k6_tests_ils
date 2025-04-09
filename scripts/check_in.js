@@ -1,5 +1,6 @@
 import http from 'k6/http';
 import { check } from 'k6';
+import { SharedArray } from 'k6/data';
 
 export const options = {
   vus: 100,
@@ -11,6 +12,9 @@ const token = __ENV.X_OKAPI_TOKEN;
 const checkInPath = '/circulation/check-in-by-barcode';
 const tenant = 'medad';
 const barcode = '16204894564';
+const checkInPayload = new SharedArray('check in payload', function () {
+  return [JSON.parse(open('../resources/checkInPayload.json'))];
+})[0];
 
 const params = {
   headers: {
@@ -25,15 +29,16 @@ export default function() {
 }
 
 function checkIn(params, url) {
-  const payload = JSON.stringify({
-    id: "f68f74c7-f8c6-4f00-bb70-d494b1bdbdb3",
-    itemBarcode: barcode,
-    servicePointId: "c4c90014-c8c9-4ade-8f24-b5e313319f4b",
-    sessionId: "52e6959a-e979-4d19-abaf-6fd4cb9dbac3", 
-    checkInDate: "2024-07-28T11:43:34.824Z",
-  });
-
-  let res = http.post(url, payload, params);
+  let payload = { ...checkInPayload };
+  payload.itemBarcode = barcode;
+  
+  let res = http.post(url, JSON.stringify(payload), params);
   
   check(res, { "status is 200": (res) => res.status === 200 });
+
+  if (res.status !== 201 && res.status !== 200) {
+    console.log(`Check in status: ${res.status}`);
+    try { console.log(`Check in response json: ${JSON.stringify(res.json())}`); }
+    catch { console.log(`Check in response body: ${res.body}`); }
+  }
 }
