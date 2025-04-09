@@ -1,4 +1,5 @@
 {
     "vus": 100,
-    "duration": "30s"
+    "duration": "30s",
+    "teardownTimeout": "300s"
 }
