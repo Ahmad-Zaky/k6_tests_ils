@@ -1,20 +1,55 @@
-# Introduction 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project. 
+# ILS Performance Testing
 
-# Getting Started
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
-1.	Installation process
-2.	Software dependencies
-3.	Latest releases
-4.	API references
+- k6 Documentation [here](https://grafana.com/docs/k6/latest/)
 
-# Build and Test
-TODO: Describe and show how to build your code and run the tests. 
+- Use docker to run k6 by pulling it first
+    ```bash
+    docker pull grafana/k6
+    ```
 
-# Contribute
-TODO: Explain how other users and developers can contribute to make your code better. 
+- Run `k6` on your scripts by specify your script name replaced with `<script_name>.js`
+    - Add your okapi token here `<x-okapi-token>` to be used for requests authentication.
+    - Add your okapi url here `<x-okapi-url>` to specify the okapi endpoint.
+    - Add your okapi tenant here `<x-okapi-tenant>` to be used for tenant.
+        ```bash
+        docker run -it --rm \
+            -v ./configs:/configs \
+            -v ./scripts:/scripts \
+            -v ./jsonoutput:/jsonoutput \
+            -v ./resources:/resources \
+            grafana/k6 run \
+            -c /configs/config.json \
+            -e USERNAME=<username> \
+            -e PASSWORD=<password> \
+            -e X_OKAPI_URL=<x-okapi-url> \
+            -e X_OKAPI_TENANT=<x-okapi-tenant> \
+            -o json=/jsonoutput/result.json \
+            /scripts/<script_name>.js
+        ```
 
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops). You can also seek inspiration from the below readme files:
-- [ASP.NET Core](https://github.com/aspnet/Home)
-- [Visual Studio Code](https://github.com/Microsoft/vscode)
-- [Chakra Core](https://github.com/Microsoft/ChakraCore)
+- Grafana `k6` can push test run metrics in the `OpenTelemetry` (OTEL) metrics format to an `OTEL` metrics collector.
+    - Add your okapi username and password for authentication, replace them with `<username>`, and `<password>`.
+    - Add your okapi url here `<x-okapi-url>` to be used for url.
+    - Add your okapi tenant here `<x-okapi-tenant>` to be used for tenant.
+        ```bash
+         docker run -it --rm \
+            --add-host=host.docker.internal:host-gateway \
+            -v ./configs:/configs \
+            -v ./scripts:/scripts \
+            -v ./jsonoutput:/jsonoutput \
+            -v ./resources:/resources \
+            grafana/k6 run \
+            -c /configs/config.json \
+            -e K6_OTEL_SERVICE_NAME=k6 \
+            -e K6_OTEL_METRIC_PREFIX=k6_ \
+            -e K6_OTEL_GRPC_EXPORTER_INSECURE=true \
+            -e K6_OTEL_GRPC_EXPORTER_ENDPOINT=host.docker.internal:4317 \
+            -e USERNAME=<username> \
+            -e PASSWORD=<password> \
+            -e X_OKAPI_URL=<x-okapi-url> \
+            -e X_OKAPI_TENANT=<x-okapi-tenant> \
+            --tag k6-test-id=medad123 \
+            -o json=/jsonoutput/result.json \
+            -o experimental-opentelemetry \
+            /scripts/<script_name>.js
+        ```
