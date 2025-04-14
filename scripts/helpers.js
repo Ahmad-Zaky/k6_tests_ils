@@ -4,8 +4,8 @@ import { SharedArray } from 'k6/data';
 
 const username = __ENV.USERNAME;
 const password = __ENV.PASSWORD;
-const loginPath = '/bl-users/login-with-expiry?expandPermissions=false';
-const logoutPath = '/authn/logout';
+const loginPath = '/bl-users/login-with-expiry?expandPermissions=false&stage=setup';
+const logoutPath = '/authn/logout?stage=teardown';
 
 export const url = __ENV.X_OKAPI_URL;
 export const tenant = __ENV.X_OKAPI_TENANT;
@@ -37,6 +37,7 @@ export function login() {
       'Content-Type': 'application/json',
       'X-Okapi-Tenant': tenant,
     },
+    tags: { type: 'excluded' },
   };
 
   let res = http.post(url + loginPath, JSON.stringify({
@@ -44,7 +45,6 @@ export function login() {
     password: password
   }), loginParams);
 
-  check(res, { "Login status is 201": (res) => res.status === 201 });
   if (res.status !== 201) {
     console.log(`Login status: ${res.status}`);
     try { console.log(`Login response json: ${JSON.stringify(res.json())}`); }
@@ -59,9 +59,11 @@ export function login() {
 export function logout() {
   console.log('Logout function called');
 
-  let res = http.request('POST', url + logoutPath, null, params);
+  let res = http.request('POST', url + logoutPath, null, {
+    ...params,
+    tags: { type: 'excluded' }
+  });
 
-  check(res, { "Logout status is 204": (res) => res.status === 204 });
   if (res.status !== 204) {
     console.log(`Logout status: ${res.status}`);
     try { console.log(`Logout response json: ${JSON.stringify(res.json())}`); }

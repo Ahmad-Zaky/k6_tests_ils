@@ -1,11 +1,10 @@
 import http from 'k6/http';
 import { check } from 'k6';
-import { url, params, login, logout, barcodeList, checkInPayload } from './helpers.js';
+import { url, params, login, logout, checkInPayload, getRandomBarcode } from './helpers.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 
-const checkInPath = '/circulation/check-in-by-barcode';
-const barcode = barcodeList[0];
+const checkInPath = '/circulation/check-in-by-barcode?stage=default';
 
 export function setup(data) {
   console.log('Setup function called');
@@ -33,6 +32,7 @@ export function teardown(token) {
 }
 
 function checkIn(params, url) {
+  const barcode = getRandomBarcode();
   let payload = { ...checkInPayload };
   payload.itemBarcode = barcode;
   

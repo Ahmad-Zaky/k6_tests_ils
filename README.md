@@ -8,7 +8,7 @@
     ```
 
 - Run `k6` on your scripts by specify your script name replaced with `<script_name>.js`
-    - Add your okapi token here `<x-okapi-token>` to be used for requests authentication.
+    - Add your okapi username and password for authentication, replace them with `<username>`, and `<password>`.
     - Add your okapi url here `<x-okapi-url>` to specify the okapi endpoint.
     - Add your okapi tenant here `<x-okapi-tenant>` to be used for tenant.
         ```bash

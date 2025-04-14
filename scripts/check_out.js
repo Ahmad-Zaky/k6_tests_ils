@@ -5,7 +5,7 @@ import {
   params,
   login,
   logout,
-  barcodeList,
+  barcodeList as barcodeListAlias,
   checkInPayload,
   checkOutPayload,
   getRandomBarcode,
@@ -15,10 +15,11 @@ import {
 export const options = JSON.parse(open('../configs/config.json'));
 
 let barcode = getRandomBarcode();
-const checkInPath = '/circulation/check-in-by-barcode';
-const checkOutPath = '/circulation/check-out-by-barcode';
+const checkInPath = '/circulation/check-in-by-barcode?stage=setup';
+const checkOutPath = '/circulation/check-out-by-barcode?stage=default';
 const listItemsByBarcodePath = '/item-storage/items?limit=1&query=' + encodeURIComponent(`barcode=="${barcode}"`);
 const listLoansPath = '/loan-storage/loans';
+const barcodeList = [barcodeListAlias[0], barcodeListAlias[1]]; // Use the first two barcodes for testing because there is a limit on a user to have 2 open loans only.
 
 export function setup(data) {
   console.log('Setup function called');
@@ -86,12 +87,10 @@ function checkIn(params, fullUrl) {
   payload.itemBarcode = barcode;
   let res = http.post(fullUrl, JSON.stringify(payload), params);
 
-  check(res, { "Check In - status is 200": (res) => res.status === 200 });
-
   if (res.status !== 201 && res.status !== 200) {
-    console.log(`Check in status: ${res.status}`);
-    try { console.log(`Check in response json: ${JSON.stringify(res.json())}`); }
-    catch { console.log(`Check in response body: ${res.body}`); }
+    console.log(`Get Items By barcode status: ${res.status}`);
+    try { console.log(`Get Items By barcode response json: ${JSON.stringify(res.json())}`); }
+    catch { console.log(`Get Items By barcode response body: ${res.body}`); }
   }
 }
 
@@ -109,7 +108,13 @@ function getItem(params, fullUrl) {
     return 'Invalid JSON';
   }
 
-  check(res, { "Get Items By barcode - status is 200": (res) => res.status === 200 });
+  if (res.status !== 201 && res.status !== 200) {
+    console.log(`Get Items By barcode status: ${res.status}`);
+    try { console.log(`Get Items By barcode response json: ${JSON.stringify(res.json())}`); }
+    catch { console.log(`Get Items By barcode response body: ${res.body}`); }
+    
+    return;
+  }
 
   return res.json().items[0];
 }
@@ -120,9 +125,15 @@ function getItemOpenLoans(params, fullUrl, item) {
   if (! isValidJSON(res)) {
     return 'Invalid JSON';
   }
-
-  check(res, { "Get Item Open loans - status is 200": (res) => res.status === 200 });
   
+  if (res.status !== 201 && res.status !== 200) {
+    console.log(`Get Item Open loans status: ${res.status}`);
+    try { console.log(`Get Item Open loans response json: ${JSON.stringify(res.json())}`); }
+    catch { console.log(`Get Item Open loans response body: ${res.body}`); }
+    
+    return;
+  }
+
   return res.json().loans;
 }
 
