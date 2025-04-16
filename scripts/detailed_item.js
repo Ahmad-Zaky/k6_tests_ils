@@ -1,7 +1,6 @@
-import http from 'k6/http';
-import { check } from 'k6';
-import { url, params, login, logout, getRandomBarcode } from './helpers/auth.js';
-import { getRandomBarcode } from './helpers/helpers.js';
+import { get } from './helpers/httpWrapper.js';
+import { url, params, login, logout } from './helpers/auth.js';
+import { getRandomBarcodeFromList } from './helpers/helpers.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 
@@ -33,15 +32,7 @@ export function teardown(token) {
 }
 
 function listDetailedItems(params, url) {
-  const barcode = getRandomBarcode();
+  const barcode = getRandomBarcodeFromList();
 
-  let res = http.get(url + encodeURIComponent(`barcode=="${barcode}"`), params);
-  
-  check(res, { "List detailed items status is 200": (res) => res.status === 200 });
-
-  if (res.status !== 201 && res.status !== 200) {
-    console.log(`List detailed items status: ${res.status}`);
-    try { console.log(`List detailed items response json: ${JSON.stringify(res.json())}`); }
-    catch { console.log(`List detailed items response body: ${res.body}`); }
-  }
+  get(url + encodeURIComponent(`barcode=="${barcode}"`), params, "List detailed items", true);
 }

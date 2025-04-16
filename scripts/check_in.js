@@ -1,7 +1,6 @@
-import http from 'k6/http';
-import { check } from 'k6';
+import { post } from './helpers/httpWrapper.js';
 import { url, params, login, logout } from './helpers/auth.js';
-import { checkInPayload, getRandomBarcode } from './helpers/helpers.js';
+import { checkInPayload, getRandomBarcodeFromList } from './helpers/helpers.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 
@@ -33,17 +32,10 @@ export function teardown(token) {
 }
 
 function checkIn(params, url) {
-  const barcode = getRandomBarcode();
+  const barcode = getRandomBarcodeFromList();
+  
   let payload = { ...checkInPayload };
   payload.itemBarcode = barcode;
   
-  let res = http.post(url, JSON.stringify(payload), params);
-  
-  check(res, { "Check in status is 200": (res) => res.status === 200 });
-
-  if (res.status !== 201 && res.status !== 200) {
-    console.log(`Check in status: ${res.status}`);
-    try { console.log(`Check in response json: ${JSON.stringify(res.json())}`); }
-    catch { console.log(`Check in response body: ${res.body}`); }
-  }
+  post(url, params, payload, "Check in", true);
 }

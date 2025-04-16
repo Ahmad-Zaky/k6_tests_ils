@@ -37,8 +37,34 @@ export function parseCookie(str) {
     }, {});
 };
 
-export function getRandomBarcode() {
+export function getRandomBarcodeFromList(barcodeListArg) {
+  if (typeof barcodeListArg !== "undefined") {
+    return barcodeListArg[Math.floor(Math.random() * barcodeListArg.length)];
+  }
+  
   return barcodeList[Math.floor(Math.random() * barcodeList.length)];
+}
+
+export function getRandomString(length) {
+  return Math.random().toString(36).substring(2, length + 2);
+}
+
+export function getRandomNumber(from, to) {
+  // if no arguments were provided
+  if (typeof from === "undefined") {
+    console.log("from")
+    from = 0;
+    to = 1000000;
+  }
+
+  // If only one argument is provided, shift it to `to` and reset `from`
+  if (typeof from === "number" && typeof to === "undefined") {
+    console.log("to")
+    to = from;
+    from = 0;
+  }
+  
+  return Math.floor(Math.random() * (to - from + 1)) + from;
 }
 
 export function isValidJSON(res) {
