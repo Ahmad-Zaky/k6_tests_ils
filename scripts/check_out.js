@@ -23,16 +23,20 @@ const barcodeList = [barcodeListAlias[0], barcodeListAlias[1]]; // Use the first
 
 export function setup(data) {
   console.log('Setup function called');
-
-  const token = login();
-  params.headers['X-Okapi-Token'] = token;
-
-  for (let i = 0; i < barcodeList.length; i++) {
-    barcode = barcodeList[i];
-    checkIn(params, url + checkInPath);
+  let token = null;
+  try {
+    token = login();
+    params.headers['X-Okapi-Token'] = token;
+  
+    for (let i = 0; i < barcodeList.length; i++) {
+      barcode = barcodeList[i];
+      checkIn(params, url + checkInPath);
+    }
+  } catch (err) {
+    console.log("Error: " + err + ".");
+  } finally {
+    return token;
   }
-
-  return token;
 }
 
 export default function(token) {
@@ -46,40 +50,49 @@ export default function(token) {
 export function teardown(token) {
   console.log('Teardown function called');
 
-  params.headers['X-Okapi-Token'] = token;
-
-  for (let i = 0; i < barcodeList.length; i++) {
-    barcode = barcodeList[i];
-    checkIn(params, url + checkInPath);
+  try {
+    params.headers['X-Okapi-Token'] = token;
+  
+    for (let i = 0; i < barcodeList.length; i++) {
+      barcode = barcodeList[i];
+      checkIn(params, url + checkInPath);
+    }
+  
+    logout();
+  } catch (err) {
+    console.log("Error: " + err + ".");
+  } finally {
+    return token;
   }
-
-  logout();
-
-  return token;
 }
 
 function checkOut(params, fullUrl) {
-  // Check in first if already checked out
-  if (shouldCheckIn()) {
-    checkIn(params, url + checkInPath);
-  }
-
-  // Check item status again direct before checking out
-  if (couldCheckOut()) {
-    let payload = { ...checkOutPayload };
-    payload.itemBarcode = barcode;
-    let res = http.post(fullUrl, JSON.stringify(payload), params);
-    
-    check(res, { "Check Out - status is 201 or 200": (res) => res.status === 201 || res.status === 200 });
-
-    if (res.status !== 201 && res.status !== 200) {
-      console.log(`Check out status: ${res.status}`);
-      try { console.log(`Check out response json: ${JSON.stringify(res.json())}`); }
-      catch { console.log(`Check out response body: ${res.body}`); }
+  try {
+    // Check item status again direct before checking out
+    if (couldCheckOut()) {
+      // Check in first if already checked out
+      if (shouldCheckIn()) {
+        checkIn(params, url + checkInPath);
+      }
+      
+      let payload = { ...checkOutPayload };
+      payload.itemBarcode = barcode;
+      let res = http.post(fullUrl, JSON.stringify(payload), params);
+      
+      check(res, { "Check Out - status is 201 or 200": (res) => res.status === 201 || res.status === 200 });
+  
+      if (res.status !== 201 && res.status !== 200) {
+        console.log(`Check out status: ${res.status}`);
+        try { console.log(`Check out response json: ${JSON.stringify(res.json())}`); }
+        catch { console.log(`Check out response body: ${res.body}`); }
+      }
     }
+  } catch (error) {
+    console.log("Error: " + err + ".");
+  } finally {
+    checkIn(params, url + checkInPath);
+    barcode = getRandomBarcode();
   }
-
-  barcode = getRandomBarcode();
 }
 
 function checkIn(params, fullUrl) {
