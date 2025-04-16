@@ -1,9 +1,9 @@
 import http from 'k6/http';
 import { check } from 'k6';
-import { url, params, login, logout, getRandomBarcode } from './helpers.js';
+import { url, params, login, logout, getRandomBarcode } from './helpers/auth.js';
+import { getRandomBarcode } from './helpers/helpers.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
-
 
 const listDetailedItemsByBarcodePath = '/item-storage/detailed-items?offset=0&limit=1&query=';
 

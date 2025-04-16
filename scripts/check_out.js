@@ -1,16 +1,13 @@
 import http from 'k6/http';
 import { check } from 'k6';
 import { 
-  url,
-  params,
-  login,
-  logout,
   barcodeList as barcodeListAlias,
   checkInPayload,
   checkOutPayload,
   getRandomBarcode,
   isValidJSON
-} from './helpers.js';
+} from './helpers/helpers.js';
+import {url, params, login, logout} from './helpers/auth.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 

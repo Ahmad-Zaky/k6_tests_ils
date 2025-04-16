@@ -1,6 +1,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
-import { url, params, login, logout, checkInPayload, getRandomBarcode } from './helpers.js';
+import { url, params, login, logout } from './helpers/auth.js';
+import { checkInPayload, getRandomBarcode } from './helpers/helpers.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 

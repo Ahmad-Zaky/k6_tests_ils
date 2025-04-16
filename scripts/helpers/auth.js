@@ -1,6 +1,5 @@
 import http from 'k6/http';
-import { check } from 'k6';
-import { SharedArray } from 'k6/data';
+import { parseCookie } from './helpers.js';
 
 const username = __ENV.USERNAME;
 const password = __ENV.PASSWORD;
@@ -16,18 +15,6 @@ export let params = {
     'X-Okapi-Tenant': tenant,
   },
 };
-
-export const barcodeList = new SharedArray('barcode list', function () {
-  return JSON.parse(open('../resources/barcodeList.json'));
-});
-
-export const checkInPayload = new SharedArray('check in payload', function () {
-  return [JSON.parse(open('../resources/checkInPayload.json'))];
-})[0];
-
-export const checkOutPayload = new SharedArray('check out payload', function () {
-  return [JSON.parse(open('../resources/checkOutPayload.json'))];
-})[0];
 
 export function login() {
   console.log('Login function called');
@@ -59,10 +46,7 @@ export function login() {
 export function logout() {
   console.log('Logout function called');
 
-  let res = http.request('POST', url + logoutPath, null, {
-    ...params,
-    tags: { type: 'excluded' }
-  });
+  let res = http.request('POST', url + logoutPath, null, params);
 
   if (res.status !== 204) {
     console.log(`Logout status: ${res.status}`);
@@ -70,43 +54,5 @@ export function logout() {
     catch { console.log(`Logout response body: ${res.body}`); }
 
     return;
-  }
-}
-
-export function parseCookie(str) {
-  return str
-    .split(',')
-    .map(v => v.split(';')
-      .map(v => v.split('='))
-      .reduce((acc, v) => {
-        if (v.length < 2) {
-          acc[v[0].trim()] = true;
-
-          return acc;
-        }
-
-        acc[decodeURIComponent(v[0].trim())] = decodeURIComponent(v[1].trim());
-        return acc;
-      }, {})
-    )
-    .reduce((acc, v) => {
-      for (const [key, value] of Object.entries(v)) {
-        acc[key] = value;
-      }
-
-      return acc;
-    }, {});
-};
-
-export function getRandomBarcode() {
-  return barcodeList[Math.floor(Math.random() * barcodeList.length)];
-}
-
-export function isValidJSON(res) {
-  try {
-    JSON.stringify(res.json());
-    return true;
-  } catch {
-    return false;
   }
 }
