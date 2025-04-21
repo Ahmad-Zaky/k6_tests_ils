@@ -1,130 +1,124 @@
-import { get, post } from './helpers/httpWrapper.js';
 import { url, params, login, logout } from './helpers/auth.js';
-import { barcodeList as barcodeListAlias, checkInPayload, checkOutPayload, getRandomBarcodeFromList } from './helpers/helpers.js';
+import { checkIn, checkInPath, checkOut, checkOutPath } from './helpers/circulation.js';
+import { defaultStage, setupStage, teardownStage } from './helpers/helpers.js';
+
+import { 
+  deleteInstance,
+  holdingPath,
+  instancePath,
+  itemPath,
+  newHolding,
+  newInstance,
+  newItem,
+  clearNewSampleInstance,
+  listCallNumberTypes,
+  listLoanTypes,
+  listMaterialTypes,
+  materialTypesPath,
+  materialTypesQuery,
+  callNumberTypesQuery,
+  callNumberTypesPath,
+  loanTypesPath,
+  loanTypesQuery
+} from './helpers/inventory.js';
+
+import {
+  clearNewSampleUsers,
+  deleteUser,
+  listPatronGroups,
+  newUser,
+  patronGroupQuery,
+  patronGroupsPath,
+  usersBLByIdPath,
+  usersPath
+} from './helpers/users.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 
-const checkInPath = '/circulation/check-in-by-barcode?stage=setup';
-const checkOutPath = '/circulation/check-out-by-barcode?stage=default';
-const listItemsByBarcodePath = '/item-storage/items?limit=1&query=' + encodeURIComponent(`barcode=="${barcode}"`);
-const listLoansPath = '/loan-storage/loans';
-
-// Use the first two barcodes for testing because there is a limit on a user to have 2 open loans only.
-const barcodeList = [barcodeListAlias[0], barcodeListAlias[1]]; 
-let barcode = getRandomBarcodeFromList(barcodeList);
-
-export function setup(data) {
+export function setup() {
   console.log('Setup function called');
+
   let token = null;
+  let instancePayload = null;
+  let holdingPayload = null;
+  let location = null;
+  
   try {
     token = login();
+    
     params.headers['X-Okapi-Token'] = token;
-  
-    for (let i = 0; i < barcodeList.length; i++) {
-      barcode = barcodeList[i];
-      checkIn(params, url + checkInPath);
-    }
+
+    instancePayload = newInstance(url + instancePath + setupStage, params);
+    console.log(`New Instance with id: ${instancePayload.id}`);
+    
+    [ holdingPayload, location ] = newHolding(url + holdingPath + setupStage , params, instancePayload.id);
+    console.log(`New Holding with id: ${holdingPayload.id}`);
   } catch (err) {
     console.log("Error: " + err + ".");
   } finally {
-    return token;
+    return {
+      token: token,
+      instancePayload: instancePayload,
+      holdingPayload: holdingPayload,
+      patronGroups: listPatronGroups(url + patronGroupsPath + setupStage + patronGroupQuery, params),
+      callNumberTypes: listCallNumberTypes(url + callNumberTypesPath + setupStage + callNumberTypesQuery, params),
+      materialTypes: listMaterialTypes(url + materialTypesPath + setupStage + materialTypesQuery, params),
+      loanTypes: listLoanTypes(url + loanTypesPath + setupStage + loanTypesQuery, params),
+      location: location,
+    };
   }
 }
 
-export default function(token) {
-  params.headers['X-Okapi-Token'] = token;
+export default function(data) {
+  params.headers['X-Okapi-Token'] = data.token;
 
-  checkOut(params, url + checkOutPath);
+  try {
+    if (
+      ! data.holdingPayload || ! data.holdingPayload.id ||
+      ! data.location || ! data.location.primaryServicePoint
+    ) {
+      return;
+    }
 
-  return token;
+    const user = newUser(url + usersPath + setupStage, params, data.patronGroups);
+
+    const itemPayload = newItem(url + itemPath + setupStage, params, data.holdingPayload.id, data.callNumberTypes, data.materialTypes, data.loanTypes);
+
+    checkOut(url + checkOutPath + defaultStage, params, itemPayload.barcode, user.barcode, data.location.primaryServicePoint);    
+    checkIn(url + checkInPath + teardownStage, params, itemPayload.barcode, data.location.primaryServicePoint);
+
+    deleteUser(url + usersBLByIdPath + "/" + user.id + teardownStage, params);
+  } catch (err) {
+    console.log("Error: " + err + ".");
+  } finally {
+    return { token: data.token };
+  }
 }
 
-export function teardown(token) {
+export function teardown(data) {
   console.log('Teardown function called');
 
   try {
-    params.headers['X-Okapi-Token'] = token;
-  
-    for (let i = 0; i < barcodeList.length; i++) {
-      barcode = barcodeList[i];
-      checkIn(params, url + checkInPath);
+    params.headers['X-Okapi-Token'] = data.token;
+
+    // First try to delete the instance
+    if (data.instancePayload && data.instancePayload.id) {
+      deleteInstance(url + instancePath + "/" + data.instancePayload.id + teardownStage, params);
     }
-  
+
+    clearNewSampleInstance(params);
+
+    // Second try to delete the instance, in case it failed after first try due to "status not available"
+    if (data.instancePayload && data.instancePayload.id) {
+      deleteInstance(url + instancePath + "/" + data.instancePayload.id + teardownStage, params);
+    }
+
+    clearNewSampleUsers(params);
+
     logout();
   } catch (err) {
     console.log("Error: " + err + ".");
   } finally {
-    return token;
+    return { token: data.token };
   }
-}
-
-function checkOut(params, fullUrl) {
-  barcode = getRandomBarcodeFromList(barcodeList);
-
-  // Check item status again direct before checking out
-  if (! couldCheckOut()) {
-    return;
-  }
-
-  // Check in first if already checked out
-  if (shouldCheckIn()) {
-    checkIn(params, url + checkInPath);
-  }
-
-  let payload = { ...checkOutPayload };
-  payload.itemBarcode = barcode;
-  post(fullUrl, params, payload, "Check out", true);
-
-  checkIn(params, url + checkInPath);
-}
-
-function checkIn(params, fullUrl) {
-  let payload = { ...checkInPayload };
-  payload.itemBarcode = barcode;
-
-  post(fullUrl, params, payload, "Check in", true);
-}
-
-function getItemStatus(item) {
-  let status = item.status.name;
-  
-  console.log(`Item status: ${status}, with barcode: ${item.barcode}`);
-  
-  return status;
-}
-
-function getItem(params, fullUrl) {
-  const res = get(fullUrl, params, "Get Items By barcode", true);
-
-  return res.items[0];
-}
-
-function getItemOpenLoans(params, fullUrl, item) {
-  let query = '?query=' + encodeURIComponent(`status.name=="Open" and itemId=="${item.id}"`) + '&limit=1';
-  const res = get(fullUrl + query, params, "Get Item Open loans", true);
-
-  return res.loans;
-}
-
-function shouldCheckIn() {
-  let item = getItem(params, url + listItemsByBarcodePath);
-  let status = getItemStatus(item);
-
-  return ! isItemAvailableOrInTransit(status);
-}
-
-function couldCheckOut() {
-  let item = getItem(params, url + listItemsByBarcodePath);
-  let openLoans = getItemOpenLoans(params, url + listLoansPath, item);
-  let status = getItemStatus(item);
-
-  return ! isItemCheckedOut(status) && openLoans.length <= 0;
-}
-
-function isItemAvailableOrInTransit(status) {
-  return status === "In transit" || status === "Available";
-}
-
-function isItemCheckedOut(status) {
-  return status === "Checked out";
 }

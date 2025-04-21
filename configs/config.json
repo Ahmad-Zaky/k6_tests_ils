@@ -1,8 +1,8 @@
 {
     "vus": 100,
     "duration": "10s",
-    "setupTimeout": "300s",
-    "teardownTimeout": "300s",
+    "setupTimeout": "1000s",
+    "teardownTimeout": "1000s",
     "thresholds": {
         "http_req_duration{scenario:default}": [ "max>=0" ]
     }

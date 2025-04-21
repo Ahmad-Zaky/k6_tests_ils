@@ -1,72 +1,58 @@
-import { get } from './helpers/httpWrapper.js';
 import { url, params, login, logout } from './helpers/auth.js';
-import { getRandomBarcodeFromList } from './helpers/helpers.js';
+import { listRequestsQueue, listRequestsQueuePath } from './helpers/circulation.js';
+import { setupStage, teardownStage } from './helpers/helpers.js';
+import { instancePath, newInstance } from './helpers/inventory.js';
 
 export const options = JSON.parse(open('../configs/config.json'));
 
-let barcode = getRandomBarcodeFromList();
-const listRequestsQueuePath = '/request-storage/requests';
-const listInstancesPath = '/instance-storage/instances';
-
-export function setup(data) {
+export function setup() {
 	console.log('Setup function called');
 
 	let token = null;
+	let instancePayload = null;
 
 	try {
 		token = login();
 
 		params.headers['X-Okapi-Token'] = token;
+
+		instancePayload = newInstance(url + instancePath + setupStage, params);
+		console.log(`New Instance with id: ${instancePayload.id}`);
 	} catch (err) {
 		console.log("Error: " + err + ".");
 	} finally {
-		return token;
+		return {
+			token: token,
+			instancePayload: instancePayload,
+		};
 	}
 }
 
-export default function (token) {
-	params.headers['X-Okapi-Token'] = token;
+export default function (data) {
+	params.headers['X-Okapi-Token'] = data.token;
+	if (! data.instancePayload || ! data.instancePayload.id) {
+		return;
+	}
 
-	listRequestsQueue(params, url + listRequestsQueuePath);
-
-	return token;
+	listRequestsQueue(url + listRequestsQueuePath, params, data.instancePayload.id);
+	
+	return {token: data.token};
 }
 
-export function teardown(token) {
+export function teardown(data) {
 	console.log('Teardown function called');
 
 	try {
-		params.headers['X-Okapi-Token'] = token;
+		params.headers['X-Okapi-Token'] = data.token;
+
+		if (data.instancePayload && data.instancePayload.id) {
+			deleteInstance(url + instancePath + "/" + data.instancePayload.id + teardownStage, params);
+		}
 
 		logout();
 	} catch (err) {
 		console.log("Error: " + err + ".");
 	} finally {
-		return token;
+		return {token: data.token};
 	}
-}
-
-function listRequestsQueue(params, fullUrl) {
-	const instance = getInstanceByBarcode(params, url + listInstancesPath);
-	if (!instance) {
-		console.log(`Instance is not valid JSON: ${instance}`);
-		
-		return;
-	}
-
-	console.log(`Instance ID: ${instance.id}, for barcode: ${barcode}`);
-	
-	const query = '?query=' + encodeURIComponent(`instanceId=="${instance.id}" and status==("Open - Not yet filled" or "Open - Awaiting pickup" or "Open - In transit" or "Open - Awaiting delivery") and requestLevel==("Item" or "Title") sortBy position/sort.ascending`) + '&limit=1000&stage=default';
-	get(fullUrl + query, params, "List Requests Queue", true);
-	
-	barcode = getRandomBarcodeFromList();
-}
-
-function getInstanceByBarcode(params, fullUrl) {
-	const query = '?query=' + encodeURIComponent(`item.barcode=="${barcode}"`) + '&limit=1&stage=setup';
-	const res = get(fullUrl + query, params, "List Instances", true);
-	
-	barcode = getRandomBarcodeFromList();
-	
-	return res.instances[0];
 }

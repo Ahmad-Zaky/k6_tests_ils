@@ -1,0 +1,16 @@
+{
+    "id": "",
+    "holdingsRecordId": "",
+    "status": {
+        "name": "Available"
+    },
+    "itemLevelCallNumber": "",
+    "itemLevelCallNumberTypeId": "",
+    "barcode": "",
+    "materialType": {
+        "id": ""
+    },
+    "permanentLoanType": {
+        "id": ""
+    }
+}

@@ -1,10 +1,11 @@
 import http from 'k6/http';
-import { parseCookie } from './helpers.js';
+import { parseCookie, teardownStage } from './helpers.js';
 
 const username = __ENV.USERNAME;
 const password = __ENV.PASSWORD;
-const loginPath = '/bl-users/login-with-expiry?expandPermissions=false&stage=setup';
-const logoutPath = '/authn/logout?stage=teardown';
+const loginPath = '/bl-users/login-with-expiry';
+const loginQuery = '&expandPermissions=false'
+const logoutPath = '/authn/logout';
 
 export const url = __ENV.X_OKAPI_URL;
 export const tenant = __ENV.X_OKAPI_TENANT;
@@ -27,7 +28,7 @@ export function login() {
     tags: { type: 'excluded' },
   };
 
-  let res = http.post(url + loginPath, JSON.stringify({
+  let res = http.post(url + loginPath + teardownStage + loginQuery, JSON.stringify({
     username: username,
     password: password
   }), loginParams);
@@ -46,7 +47,7 @@ export function login() {
 export function logout() {
   console.log('Logout function called');
 
-  let res = http.request('POST', url + logoutPath, null, params);
+  let res = http.request('POST', url + logoutPath + teardownStage, null, params);
 
   if (res.status !== 204) {
     console.log(`Logout status: ${res.status}`);
