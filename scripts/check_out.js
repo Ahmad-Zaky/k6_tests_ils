@@ -33,7 +33,15 @@ import {
   usersPath
 } from './helpers/users.js';
 
-export const options = JSON.parse(open('../configs/config.json'));
+export const options = {
+  "vus": 50,
+  "iterations": 50,
+  "setupTimeout": "1000s",
+  "teardownTimeout": "1000s",
+  "thresholds": {
+      "http_req_duration{scenario:default}": [ "max>=0" ]
+  }
+};
 
 export function setup() {
   console.log('Setup function called');
